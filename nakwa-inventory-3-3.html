@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nakwa Enterprises — Inventory</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#0f1117;color:#e8e8e8;min-height:100vh}
+
+/* ── AUTH ── */
+.auth-screen{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:1.5rem;background:#0f1117}
+.auth-screen.hidden{display:none!important}
+.app.visible{display:flex!important}
+.auth-card{background:#1a1d27;border:1px solid #2a2d3a;border-radius:16px;padding:2rem;width:100%;max-width:400px}
+.auth-brand{font-size:22px;font-weight:700;color:#fff;margin-bottom:4px;letter-spacing:-.3px}
+.auth-brand span{color:#4a9eff}
+.auth-sub{font-size:13px;color:#666;margin-bottom:1.75rem}
+.auth-tabs{display:flex;background:#0f1117;border-radius:10px;padding:4px;margin-bottom:1.5rem;gap:4px}
+.auth-tab{flex:1;padding:8px;font-size:13px;font-weight:500;border:none;background:transparent;color:#666;cursor:pointer;border-radius:7px;transition:all .2s}
+.auth-tab.active{background:#1e3a5f;color:#4a9eff}
+.field{margin-bottom:1rem}
+.field label{display:block;font-size:12px;color:#888;margin-bottom:6px;font-weight:500;text-transform:uppercase;letter-spacing:.04em}
+.field input,.field select,.field textarea{width:100%;padding:10px 13px;border:1px solid #2a2d3a;border-radius:9px;background:#0f1117;color:#e8e8e8;font-size:14px;outline:none;transition:border .2s;font-family:inherit}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:#4a9eff}
+.field input::placeholder,.field textarea::placeholder{color:#444}
+.field textarea{resize:vertical;min-height:62px;line-height:1.5}
+.btn-primary{width:100%;padding:11px;background:#1e3a5f;color:#4a9eff;border:1px solid #4a9eff44;border-radius:9px;font-size:14px;font-weight:600;cursor:pointer;transition:all .2s;letter-spacing:.02em}
+.btn-primary:hover{background:#4a9eff;color:#fff}
+.err{font-size:12px;color:#ff6b6b;margin-top:8px;min-height:16px}
+.hint{font-size:11px;color:#444;margin-top:12px;text-align:center;line-height:1.6}
+
+/* ── APP LAYOUT ── */
+.app{display:none;flex-direction:column;min-height:100vh}
+.header{display:flex;align-items:center;justify-content:space-between;padding:14px 24px;background:#1a1d27;border-bottom:1px solid #2a2d3a;position:sticky;top:0;z-index:10;flex-wrap:wrap;gap:8px}
+.header-left{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.header-logo{width:32px;height:32px;background:#1e3a5f;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.header-title{font-size:15px;font-weight:600;color:#fff}
+.header-loc{font-size:11px;background:#1e3a5f;color:#4a9eff;padding:3px 9px;border-radius:20px;font-weight:500}
+.header-branch-btns{display:flex;gap:6px}
+.branch-btn{font-size:12px;padding:5px 12px;border-radius:20px;border:1px solid #2a2d3a;background:#0f1117;color:#888;cursor:pointer;transition:all .2s;font-weight:500}
+.branch-btn.active{background:#1e3a5f;color:#4a9eff;border-color:#4a9eff55}
+.header-right{display:flex;align-items:center;gap:8px}
+.btn-logout{font-size:12px;color:#888;background:#0f1117;border:1px solid #2a2d3a;border-radius:8px;padding:7px 13px;cursor:pointer;transition:all .2s;font-weight:500}
+.btn-logout:hover{color:#fff;border-color:#4a4d5a}
+
+.main{padding:24px;max-width:1400px;margin:0 auto;width:100%}
+
+/* ── STATS ── */
+.stats-row{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:24px}
+.stat-card{background:#1a1d27;border:1px solid #2a2d3a;border-radius:14px;padding:16px 18px;cursor:pointer;transition:all .2s;position:relative;overflow:hidden}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;border-radius:14px 14px 0 0;background:#2a2d3a;transition:background .2s}
+.stat-card:hover{border-color:#3a3d4a;transform:translateY(-2px)}
+.stat-card.active::before{background:#4a9eff}
+.stat-card.active{border-color:#4a9eff44}
+.stat-card.warn::before{background:#ff9f43}
+.stat-card.warn.active::before{background:#ff9f43}
+.stat-card.danger::before{background:#ff6b6b}
+.stat-card.danger.active::before{background:#ff6b6b}
+.stat-card.success::before{background:#26de81}
+.stat-card.success.active::before{background:#26de81}
+.stat-card.value-card::before{background:#cc88ff}
+.stat-card.value-card.active::before{background:#cc88ff}
+.stat-label{font-size:11px;color:#666;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;font-weight:500}
+.stat-value{font-size:26px;font-weight:700;font-family:'Courier New',monospace;color:#fff;line-height:1}
+.stat-sub{font-size:11px;color:#555;margin-top:5px}
+
+/* ── TOOLBAR ── */
+.toolbar{display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+.search-box{flex:1;min-width:200px;position:relative}
+.search-box input{width:100%;padding:10px 14px 10px 38px;border:1px solid #2a2d3a;border-radius:10px;background:#1a1d27;color:#e8e8e8;font-size:13px;outline:none;transition:border .2s}
+.search-box input:focus{border-color:#4a9eff}
+.search-box input::placeholder{color:#444}
+.search-icon{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:#555;font-size:14px;pointer-events:none}
+.btn-add{padding:10px 16px;border-radius:10px;border:none;background:#4a9eff;color:#fff;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;transition:all .2s;display:flex;align-items:center;gap:6px}
+.btn-add:hover{background:#3a8eef}
+.btn-tool{padding:9px 13px;border-radius:10px;border:1px solid #2a2d3a;background:#1a1d27;color:#888;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap;transition:all .2s;display:flex;align-items:center;gap:6px}
+.btn-tool:hover{color:#e8e8e8;border-color:#4a4d5a}
+.btn-tool.active{background:#1e3a5f;color:#4a9eff;border-color:#4a9eff44}
+
+/* ── BULK TOOLBAR ── */
+.bulk-bar{display:none;align-items:center;gap:10px;padding:11px 16px;background:#1e3a5f;border:1px solid #4a9eff33;border-radius:10px;margin-bottom:12px;flex-wrap:wrap}
+.bulk-bar.show{display:flex}
+.bulk-info{font-size:13px;color:#4a9eff;font-weight:600}
+.bulk-input-wrap{display:flex;align-items:center;gap:8px}
+.bulk-input-wrap input{width:90px;padding:7px 10px;border:1px solid #4a9eff55;border-radius:8px;background:#0f1117;color:#e8e8e8;font-size:13px;outline:none;text-align:center}
+.bulk-input-wrap input:focus{border-color:#4a9eff}
+.btn-bulk-apply{padding:7px 14px;border:none;border-radius:8px;background:#4a9eff;color:#fff;font-size:13px;font-weight:600;cursor:pointer;transition:background .2s}
+.btn-bulk-apply:hover{background:#3a8eef}
+.btn-bulk-cancel{padding:7px 12px;border:1px solid #4a9eff33;border-radius:8px;background:none;color:#888;font-size:13px;cursor:pointer;transition:all .2s}
+.btn-bulk-cancel:hover{color:#ccc}
+.bulk-mode-select{padding:7px 10px;border:1px solid #4a9eff33;border-radius:8px;background:#0f1117;color:#4a9eff;font-size:12px;outline:none;cursor:pointer}
+
+/* ── FILTER PILLS ── */
+.filter-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.fpill{font-size:12px;padding:6px 14px;border-radius:20px;border:1px solid #2a2d3a;background:#1a1d27;color:#888;cursor:pointer;transition:all .2s;font-weight:500}
+.fpill:hover{border-color:#4a4d5a;color:#ccc}
+.fpill.active{background:#1e3a5f;color:#4a9eff;border-color:#4a9eff55}
+.fpill.warn.active{background:#3a2a10;color:#ff9f43;border-color:#ff9f4355}
+.fpill.danger.active{background:#3a1010;color:#ff6b6b;border-color:#ff6b6b55}
+.fpill.success.active{background:#0f2a1a;color:#26de81;border-color:#26de8155}
+
+/* ── CATEGORY VALUE VIEW ── */
+.cat-value-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-bottom:18px;display:none}
+.cat-value-grid.show{display:grid}
+.cvcard{background:#1a1d27;border:1px solid #2a2d3a;border-radius:12px;padding:14px 16px}
+.cvcard-name{font-size:12px;color:#888;font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px}
+.cvcard-val{font-size:22px;font-weight:700;font-family:'Courier New',monospace;color:#cc88ff}
+.cvcard-sub{font-size:11px;color:#555;margin-top:4px}
+
+/* ── TABLE ── */
+.table-card{background:#1a1d27;border:1px solid #2a2d3a;border-radius:14px;overflow:hidden}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-size:10px;font-weight:600;color:#555;text-transform:uppercase;letter-spacing:.07em;padding:11px 14px;border-bottom:1px solid #22253a;background:#1a1d27;white-space:nowrap}
+td{padding:12px 14px;border-bottom:1px solid #1e2130;color:#ccc;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#1f2235}
+tr.selected td{background:#1a2a3f}
+.prod-name{font-weight:500;color:#e8e8e8;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.prod-notes{font-size:11px;color:#555;margin-top:2px;line-height:1.4;max-width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prod-supplier{font-size:11px;color:#666;margin-top:2px}
+.prod-supplier a{color:#4a9eff;text-decoration:none}
+.prod-supplier a:hover{text-decoration:underline}
+
+/* ── STOCK BAR ── */
+.bar-wrap{display:flex;align-items:center;gap:8px}
+.bar-bg{flex:1;height:5px;background:#0f1117;border-radius:3px;overflow:hidden;min-width:60px}
+.bar-fill{height:100%;border-radius:3px;transition:width .4s}
+.bar-num{font-size:12px;color:#888;font-family:'Courier New',monospace;min-width:55px;text-align:right}
+
+/* ── BADGES ── */
+.badge{display:inline-block;font-size:10px;font-weight:600;padding:3px 8px;border-radius:20px;letter-spacing:.03em;white-space:nowrap}
+.b-green{background:#0f2a1a;color:#26de81;border:1px solid #26de8133}
+.b-amber{background:#3a2a10;color:#ff9f43;border:1px solid #ff9f4333}
+.b-red{background:#3a1010;color:#ff6b6b;border:1px solid #ff6b6b33}
+.b-blue{background:#1e3a5f;color:#4a9eff;border:1px solid #4a9eff33}
+.b-purple{background:#2a1a3a;color:#cc88ff;border:1px solid #cc88ff33}
+
+/* ── MARGIN CHIP ── */
+.margin-chip{font-size:11px;font-family:'Courier New',monospace;color:#26de81;white-space:nowrap}
+.margin-chip.low{color:#ff9f43}
+.margin-chip.neg{color:#ff6b6b}
+
+/* ── RESTOCKED ── */
+.restocked-tag{font-size:10px;color:#555;margin-top:2px}
+
+/* ── ACTION BTNS ── */
+.act{background:none;border:1px solid #2a2d3a;cursor:pointer;color:#666;font-size:13px;padding:5px 9px;border-radius:7px;transition:all .2s}
+.act:hover{color:#e8e8e8;border-color:#4a4d5a;background:#2a2d3a}
+.act.del:hover{color:#ff6b6b;border-color:#ff6b6b44;background:#3a1010}
+
+/* ── MODAL ── */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:100;align-items:center;justify-content:center;padding:1rem}
+.overlay.show{display:flex}
+.modal{background:#1a1d27;border-radius:16px;padding:1.75rem;width:100%;max-width:500px;border:1px solid #2a2d3a;max-height:90vh;overflow-y:auto}
+.modal-title{font-size:16px;font-weight:700;margin-bottom:1.5rem;color:#fff}
+.modal-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.modal-actions{display:flex;gap:8px;margin-top:1.5rem;justify-content:flex-end}
+.btn-cancel{font-size:13px;padding:9px 16px;border:1px solid #2a2d3a;border-radius:9px;background:none;color:#888;cursor:pointer;transition:all .2s}
+.btn-cancel:hover{color:#ccc;border-color:#4a4d5a}
+.btn-save{font-size:13px;padding:9px 18px;border:none;border-radius:9px;background:#4a9eff;color:#fff;cursor:pointer;font-weight:600;transition:all .2s}
+.btn-save:hover{background:#3a8eef}
+
+/* ── SECTION LABELS ── */
+.modal-section{font-size:10px;font-weight:700;color:#4a9eff;text-transform:uppercase;letter-spacing:.1em;margin:16px 0 10px;padding-bottom:6px;border-bottom:1px solid #2a2d3a}
+
+/* ── MARGIN PREVIEW ── */
+.margin-preview{font-size:12px;padding:10px 13px;background:#0f1117;border-radius:8px;border:1px solid #2a2d3a;margin-top:8px;color:#888;line-height:1.7}
+.margin-preview span{font-family:'Courier New',monospace}
+.margin-preview .good{color:#26de81}
+.margin-preview .warn{color:#ff9f43}
+.margin-preview .neg{color:#ff6b6b}
+
+/* ── CATEGORY MANAGER ── */
+.cat-chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:5px 11px;border-radius:20px;font-weight:500}
+.chip-default{background:#1e3a5f;color:#4a9eff;border:1px solid #4a9eff33}
+.chip-custom{background:#2a2d3a;color:#ccc;border:1px solid #3a3d4a}
+.chip-del{background:none;border:none;cursor:pointer;color:#555;font-size:14px;line-height:1;padding:0;transition:color .2s}
+.chip-del:hover{color:#ff6b6b}
+.cat-add-row{display:flex;gap:8px}
+.cat-add-row input{flex:1;padding:9px 12px;border:1px solid #2a2d3a;border-radius:9px;background:#0f1117;color:#e8e8e8;font-size:13px;outline:none}
+.cat-add-row input:focus{border-color:#4a9eff}
+.cat-add-row input::placeholder{color:#444}
+.cat-add-row button{padding:9px 15px;border:none;border-radius:9px;background:#4a9eff;color:#fff;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;transition:background .2s}
+.cat-add-row button:hover{background:#3a8eef}
+.section-label{font-size:11px;color:#555;text-transform:uppercase;letter-spacing:.06em;font-weight:600;margin-bottom:8px}
+.divider{border:none;border-top:1px solid #2a2d3a;margin:16px 0}
+
+/* ── RESTOCK REPORT MODAL ── */
+.restock-list{max-height:340px;overflow-y:auto}
+.restock-item{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid #1e2130;gap:8px}
+.restock-item:last-child{border-bottom:none}
+.ri-name{font-size:13px;font-weight:500;color:#e8e8e8}
+.ri-cat{font-size:11px;color:#666}
+.ri-supplier{font-size:11px;color:#4a9eff;margin-top:2px}
+.ri-supplier-phone{font-size:11px;color:#666}
+.ri-stock{font-size:12px;font-family:'Courier New',monospace;color:#ff6b6b;white-space:nowrap}
+.restock-actions{display:flex;gap:8px;padding:12px 14px;border-top:1px solid #2a2d3a}
+.btn-copy{padding:9px 16px;border:1px solid #2a2d3a;border-radius:9px;background:none;color:#888;cursor:pointer;font-size:13px;transition:all .2s;font-weight:500}
+.btn-copy:hover{color:#ccc;border-color:#4a4d5a}
+.btn-copy.copied{color:#26de81;border-color:#26de8133}
+
+.empty{text-align:center;padding:3.5rem 2rem;color:#555;font-size:13px}
+.empty-icon{font-size:36px;margin-bottom:10px}
+
+/* ── MOBILE TOUCH ── */
+@media(max-width:700px){
+  .btn-primary{padding:14px;font-size:15px;min-height:48px}
+  .auth-tab{padding:11px 8px;font-size:14px;min-height:44px}
+  .field input,.field select{padding:13px;font-size:15px;min-height:48px}
+  .auth-card{padding:1.5rem}
+}
+
+/* ── CHECKBOX ── */
+.cb-col{width:36px}
+input[type=checkbox]{accent-color:#4a9eff;width:15px;height:15px;cursor:pointer}
+
+/* ── PRINT STYLES ── */
+@media print{
+  body{background:#fff;color:#000}
+  .header,.toolbar,.filter-row,.stats-row,.bulk-bar,.modal,.overlay,.btn-add,.btn-tool,.act,.fpill,.cat-value-grid{display:none!important}
+  .table-card{border:1px solid #ccc;border-radius:0}
+  th{color:#333;border-bottom:1px solid #ccc}
+  td{color:#222;border-bottom:1px solid #eee}
+  tr:hover td{background:none}
+  .bar-bg{background:#eee}
+  .badge{border:1px solid #ccc;color:#333;background:#f5f5f5}
+  .main{padding:0}
+  .app{display:block!important}
+  .auth-screen{display:none!important}
+}
+
+@media(max-width:900px){
+  .stats-row{grid-template-columns:repeat(3,1fr)}
+}
+@media(max-width:700px){
+  .stats-row{grid-template-columns:repeat(2,1fr)}
+  .modal-grid{grid-template-columns:1fr}
+  .main{padding:16px}
+  .header{padding:12px 16px}
+}
+</style>
+</head>
+<body>
+
+<!-- ═══ AUTH ═══ -->
+<div class="auth-screen" id="auth-screen">
+  <div class="auth-card">
+    <div class="auth-brand">&#9783; <span>Nakwa</span> Inventory</div>
+    <div class="auth-sub">Stock management for your shop</div>
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tab-si" onclick="switchTab('si')">Sign in</button>
+      <button class="auth-tab" id="tab-su" onclick="switchTab('su')">Create account</button>
+    </div>
+
+    <div id="form-si">
+      <div class="field"><label>Email</label><input id="si-em" type="email" placeholder="you@example.com"></div>
+      <div class="field"><label>Password</label><input id="si-pw" type="password" placeholder="Password"></div>
+      <button class="btn-primary" onclick="doSignIn()">Sign in</button>
+      <div class="err" id="si-err"></div>
+      <div class="hint">Demo account: nakwa@gmail.com &nbsp;/&nbsp; nakwa1991</div>
+    </div>
+
+    <div id="form-su" style="display:none">
+      <div class="field"><label>Shop name</label><input id="su-shop" type="text" placeholder="e.g. Nakwa Enterprises"></div>
+      <div class="field"><label>Location</label><input id="su-loc" type="text" placeholder="e.g. Shivamogga, Karnataka"></div>
+      <div class="field"><label>Email</label><input id="su-em" type="email" placeholder="you@example.com"></div>
+      <div class="field"><label>Password</label><input id="su-pw" type="password" placeholder="Min 6 characters"></div>
+      <button class="btn-primary" onclick="doSignUp()">Create account</button>
+      <div class="err" id="su-err"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ APP ═══ -->
+<div class="app" id="app-screen">
+  <div class="header">
+    <div class="header-left">
+      <div class="header-logo">&#9783;</div>
+      <span class="header-title" id="hdr-name"></span>
+      <span class="header-loc" id="hdr-loc" style="display:none"></span>
+      <div class="header-branch-btns" id="branch-btns"></div>
+    </div>
+    <div class="header-right">
+      <button class="btn-logout" onclick="doLogout()">&#10148; Sign out</button>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="stats-row">
+      <div class="stat-card active" id="sc-all" onclick="setFilter('all')">
+        <div class="stat-label">Total products</div>
+        <div class="stat-value" id="sv-all">0</div>
+        <div class="stat-sub" id="ss-branch">all categories</div>
+      </div>
+      <div class="stat-card danger" id="sc-restock" onclick="setFilter('restock')">
+        <div class="stat-label">Restock needed</div>
+        <div class="stat-value" id="sv-restock">0</div>
+        <div class="stat-sub">at or below reorder level</div>
+      </div>
+      <div class="stat-card warn" id="sc-low" onclick="setFilter('low')">
+        <div class="stat-label">Running low</div>
+        <div class="stat-value" id="sv-low">0</div>
+        <div class="stat-sub">approaching reorder level</div>
+      </div>
+      <div class="stat-card success" id="sc-high" onclick="setFilter('high')">
+        <div class="stat-label">High selling</div>
+        <div class="stat-value" id="sv-high">0</div>
+        <div class="stat-sub">top 50% by units sold</div>
+      </div>
+      <div class="stat-card value-card" id="sc-val" onclick="toggleCatValue()">
+        <div class="stat-label">Inventory value</div>
+        <div class="stat-value" id="sv-val">&#8377;0</div>
+        <div class="stat-sub">stock × cost price</div>
+      </div>
+    </div>
+
+    <!-- Category value breakdown -->
+    <div class="cat-value-grid" id="cat-value-grid"></div>
+
+    <div class="toolbar">
+      <div class="search-box">
+        <span class="search-icon">&#9906;</span>
+        <input type="text" id="search-input" placeholder="Search products, categories, suppliers…" oninput="doSearch(this.value)">
+      </div>
+      <button class="btn-tool" id="btn-bulk" onclick="toggleBulkMode()">&#9776; Bulk update</button>
+      <button class="btn-tool" onclick="openRestockReport()">&#9888; Restock list</button>
+      <button class="btn-tool" onclick="exportExcel()">&#8659; Export</button>
+      <button class="btn-add" onclick="openAddModal()">&#43; Add product</button>
+    </div>
+
+    <!-- Bulk update bar -->
+    <div class="bulk-bar" id="bulk-bar">
+      <span class="bulk-info" id="bulk-info">0 selected</span>
+      <select class="bulk-mode-select" id="bulk-mode">
+        <option value="set">Set stock to</option>
+        <option value="add">Add to stock</option>
+        <option value="sub">Remove from stock</option>
+      </select>
+      <div class="bulk-input-wrap">
+        <input type="number" id="bulk-val" min="0" placeholder="Qty">
+        <button class="btn-bulk-apply" onclick="applyBulk()">Apply</button>
+      </div>
+      <button class="btn-bulk-cancel" onclick="exitBulkMode()">✕ Cancel</button>
+    </div>
+
+    <div class="filter-row">
+      <button class="fpill active" id="fp-all" onclick="setFilter('all')">All</button>
+      <button class="fpill danger" id="fp-restock" onclick="setFilter('restock')">Restock now</button>
+      <button class="fpill warn" id="fp-low" onclick="setFilter('low')">Running low</button>
+      <button class="fpill success" id="fp-high" onclick="setFilter('high')">High selling</button>
+      <button class="fpill" id="fp-out" onclick="setFilter('out')">Out of stock</button>
+    </div>
+
+    <div class="table-card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="cb-col" id="th-cb" style="display:none"><input type="checkbox" id="sel-all" onchange="toggleSelectAll(this.checked)"></th>
+              <th style="min-width:200px">Product</th>
+              <th style="min-width:120px">Category</th>
+              <th style="min-width:100px">Cost / Sell</th>
+              <th style="min-width:80px">Margin</th>
+              <th style="min-width:160px">Stock level</th>
+              <th style="min-width:90px">Reorder at</th>
+              <th style="min-width:120px">Status</th>
+              <th style="min-width:95px;text-align:right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ PRODUCT MODAL ═══ -->
+<div class="overlay" id="prod-modal">
+  <div class="modal">
+    <div class="modal-title" id="modal-title">Add product</div>
+
+    <div class="modal-section">Product details</div>
+    <div class="field"><label>Product name</label><input id="f-name" type="text" placeholder="e.g. Fishing Net 20mm"></div>
+    <div class="modal-grid">
+      <div class="field">
+        <label>Category &nbsp;<button onclick="openCatModal()" style="background:none;border:none;color:#4a9eff;font-size:11px;cursor:pointer;font-weight:600">&#9998; Manage</button></label>
+        <select id="f-cat"></select>
+      </div>
+      <div class="field"><label>Unit</label><input id="f-unit" type="text" placeholder="roll / pc / coil / set"></div>
+    </div>
+    <div class="modal-grid">
+      <div class="field"><label>Cost price (&#8377;)</label><input id="f-cost" type="number" min="0" placeholder="0" oninput="updateMarginPreview()"></div>
+      <div class="field"><label>Selling price (&#8377;)</label><input id="f-price" type="number" min="0" placeholder="0" oninput="updateMarginPreview()"></div>
+    </div>
+    <div class="margin-preview" id="margin-preview" style="display:none"></div>
+
+    <div class="modal-section">Stock</div>
+    <div class="modal-grid">
+      <div class="field"><label>Current stock</label><input id="f-stock" type="number" min="0" placeholder="0"></div>
+      <div class="field"><label>Reorder level</label><input id="f-reorder" type="number" min="1" placeholder="10"></div>
+    </div>
+    <div class="modal-grid">
+      <div class="field"><label>Units sold (total)</label><input id="f-sold" type="number" min="0" placeholder="0"></div>
+      <div class="field"><label>Last restocked</label><input id="f-restocked" type="date"></div>
+    </div>
+
+    <div class="modal-section">Supplier</div>
+    <div class="modal-grid">
+      <div class="field"><label>Supplier name</label><input id="f-sup-name" type="text" placeholder="e.g. Bangalore Nets Co."></div>
+      <div class="field"><label>Phone number</label><input id="f-sup-phone" type="tel" placeholder="e.g. 9880001234"></div>
+    </div>
+
+    <div class="modal-section">Notes</div>
+    <div class="field"><label>Notes (optional)</label><textarea id="f-notes" placeholder="e.g. Only order from Bangalore supplier. Seasonal demand in June."></textarea></div>
+
+    <div style="font-size:11px;color:#555;margin-top:-4px;line-height:1.6">
+      &#9432; High selling = products in the top 50% by units sold across your catalogue
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeProdModal()">Cancel</button>
+      <button class="btn-save" onclick="saveProduct()">Save product</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ CATEGORY MODAL ═══ -->
+<div class="overlay" id="cat-modal">
+  <div class="modal">
+    <div class="modal-title">Manage categories</div>
+    <div class="section-label">Default categories</div>
+    <div id="default-cats"></div>
+    <hr class="divider">
+    <div class="section-label">Your custom categories</div>
+    <div id="custom-cats"></div>
+    <div class="cat-add-row" style="margin-top:10px">
+      <input id="new-cat" type="text" placeholder="New category name…" onkeydown="if(event.key==='Enter')addCat()">
+      <button onclick="addCat()">Add</button>
+    </div>
+    <div class="err" id="cat-err"></div>
+    <div class="modal-actions">
+      <button class="btn-save" onclick="closeCatModal()">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ RESTOCK REPORT MODAL ═══ -->
+<div class="overlay" id="restock-modal">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-title">&#9888; Restock list — <span id="rm-branch"></span></div>
+    <div style="font-size:12px;color:#555;margin-bottom:14px">Products at or below reorder level. Share this list with your supplier or team.</div>
+    <div class="restock-list" id="restock-list"></div>
+    <div class="restock-actions">
+      <button class="btn-copy" id="btn-copy-restock" onclick="copyRestockList()">&#9635; Copy for WhatsApp</button>
+      <button class="btn-cancel" style="margin-left:auto" onclick="closeRestockModal()">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── CONSTANTS ──────────────────────────────────────────────
+const DEFAULT_CATS = ['Fishnets','Tarpaulins','Shade Nets','Ropes','Agricultural','Household'];
+const DEMO = {email:'nakwa@gmail.com',password:'nakwa1991',shop:'Nakwa Enterprises',branches:['Shivamogga','Bhadravati']};
+const DEMO_PRODUCTS_SHIVAMOGGA = [
+  {id:1,name:'Fishing Net 20mm',category:'Fishnets',cost:900,price:1200,stock:45,reorderAt:20,sold:120,unit:'roll',supplierName:'Coastal Nets Bangalore',supplierPhone:'9880011234',notes:'Best quality from Bangalore supplier. Avoid local alternatives.',lastRestocked:'2025-04-10'},
+  {id:2,name:'Fishing Net 40mm',category:'Fishnets',cost:1300,price:1800,stock:8,reorderAt:20,sold:85,unit:'roll',supplierName:'Coastal Nets Bangalore',supplierPhone:'9880011234',notes:'',lastRestocked:'2025-03-22'},
+  {id:3,name:'Blue Tarpaulin 12x15',category:'Tarpaulins',cost:420,price:650,stock:3,reorderAt:10,sold:200,unit:'pc',supplierName:'Ravi Poly Shivamogga',supplierPhone:'9740055678',notes:'',lastRestocked:'2025-04-01'},
+  {id:4,name:'Green Tarpaulin 10x12',category:'Tarpaulins',cost:310,price:480,stock:22,reorderAt:10,sold:155,unit:'pc',supplierName:'Ravi Poly Shivamogga',supplierPhone:'9740055678',notes:'',lastRestocked:'2025-04-15'},
+  {id:5,name:'Shade Net 50% (50m)',category:'Shade Nets',cost:1500,price:2100,stock:15,reorderAt:8,sold:60,unit:'roll',supplierName:'AgriNet Hubli',supplierPhone:'9886644321',notes:'Seasonal demand peaks in June–August.',lastRestocked:'2025-02-18'},
+  {id:6,name:'Shade Net 75% (50m)',category:'Shade Nets',cost:2000,price:2800,stock:6,reorderAt:8,sold:40,unit:'roll',supplierName:'AgriNet Hubli',supplierPhone:'9886644321',notes:'',lastRestocked:'2025-02-18'},
+  {id:7,name:'Nylon Rope 10mm (100m)',category:'Ropes',cost:280,price:420,stock:30,reorderAt:15,sold:310,unit:'coil',supplierName:'Rope World Davangere',supplierPhone:'9900123456',notes:'',lastRestocked:'2025-04-20'},
+  {id:8,name:'PP Rope 6mm (200m)',category:'Ropes',cost:180,price:280,stock:2,reorderAt:12,sold:240,unit:'coil',supplierName:'Rope World Davangere',supplierPhone:'9900123456',notes:'',lastRestocked:'2025-03-10'},
+  {id:9,name:'Drip Irrigation Kit',category:'Agricultural',cost:2500,price:3500,stock:12,reorderAt:5,sold:35,unit:'set',supplierName:'AgriNet Hubli',supplierPhone:'9886644321',notes:'',lastRestocked:'2025-01-05'},
+  {id:10,name:'Mulch Film 25 micron',category:'Agricultural',cost:680,price:950,stock:18,reorderAt:8,sold:90,unit:'roll',supplierName:'AgriNet Hubli',supplierPhone:'9886644321',notes:'',lastRestocked:'2025-03-30'},
+  {id:11,name:'Bucket 20L',category:'Household',cost:55,price:85,stock:60,reorderAt:25,sold:420,unit:'pc',supplierName:'Plastic Hub Shivamogga',supplierPhone:'9741100990',notes:'',lastRestocked:'2025-04-22'},
+  {id:12,name:'Woven Storage Bag',category:'Household',cost:28,price:45,stock:4,reorderAt:20,sold:380,unit:'pc',supplierName:'Plastic Hub Shivamogga',supplierPhone:'9741100990',notes:'',lastRestocked:'2025-04-05'},
+];
+const DEMO_PRODUCTS_BHADRAVATI = [
+  {id:101,name:'Fishing Net 20mm',category:'Fishnets',cost:900,price:1200,stock:20,reorderAt:10,sold:55,unit:'roll',supplierName:'Coastal Nets Bangalore',supplierPhone:'9880011234',notes:'',lastRestocked:'2025-04-12'},
+  {id:102,name:'Blue Tarpaulin 12x15',category:'Tarpaulins',cost:420,price:650,stock:5,reorderAt:8,sold:90,unit:'pc',supplierName:'Ravi Poly Shivamogga',supplierPhone:'9740055678',notes:'',lastRestocked:'2025-04-01'},
+  {id:103,name:'Nylon Rope 10mm (100m)',category:'Ropes',cost:280,price:420,stock:10,reorderAt:8,sold:140,unit:'coil',supplierName:'Rope World Davangere',supplierPhone:'9900123456',notes:'',lastRestocked:'2025-04-18'},
+  {id:104,name:'Bucket 20L',category:'Household',cost:55,price:85,stock:35,reorderAt:15,sold:200,unit:'pc',supplierName:'Plastic Hub Shivamogga',supplierPhone:'9741100990',notes:'',lastRestocked:'2025-04-20'},
+  {id:105,name:'PP Rope 6mm (200m)',category:'Ropes',cost:180,price:280,stock:1,reorderAt:8,sold:110,unit:'coil',supplierName:'Rope World Davangere',supplierPhone:'9900123456',notes:'',lastRestocked:'2025-03-08'},
+];
+
+// ── STATE ──────────────────────────────────────────────────
+let user=null, filter='all', search='', editId=null, bulkMode=false, selectedIds=new Set(), activeBranch='', showCatValue=false;
+
+// ── STORAGE ────────────────────────────────────────────────
+const ls={
+  getAccounts(){ try{return JSON.parse(localStorage.getItem('nk_accounts')||'{}')}catch{return{}} },
+  saveAccounts(a){ localStorage.setItem('nk_accounts',JSON.stringify(a)) },
+  getProducts(branch){
+    const key='nk_prods_'+user.email+(branch?'_'+branch:'');
+    try{return JSON.parse(localStorage.getItem(key)||'null')||[]}catch{return[]}
+  },
+  saveProducts(l,branch){
+    const key='nk_prods_'+user.email+(branch?'_'+branch:'');
+    localStorage.setItem(key,JSON.stringify(l));
+  },
+  getCustomCats(){ try{return JSON.parse(localStorage.getItem('nk_cats_'+user.email)||'[]')}catch{return[]} },
+  saveCustomCats(l){ localStorage.setItem('nk_cats_'+user.email,JSON.stringify(l)) },
+};
+const allCats=()=>[...DEFAULT_CATS,...ls.getCustomCats()];
+const nextId=()=>{const p=ls.getProducts(activeBranch);return p.length?Math.max(...p.map(x=>x.id))+1:1;};
+function getProducts(){ return ls.getProducts(activeBranch); }
+function saveProducts(l){ ls.saveProducts(l,activeBranch); }
+
+// ── AUTH ───────────────────────────────────────────────────
+function switchTab(t){
+  ['si','su'].forEach(k=>{
+    document.getElementById('tab-'+k).classList.toggle('active',k===t);
+    document.getElementById('form-'+k).style.display=k===t?'':'none';
+  });
+  document.getElementById('si-err').textContent='';
+  document.getElementById('su-err').textContent='';
+}
+
+function doSignIn(){
+  const em=document.getElementById('si-em').value.trim().toLowerCase();
+  const pw=document.getElementById('si-pw').value;
+  const err=document.getElementById('si-err');
+  err.textContent='';
+  const accounts=ls.getAccounts();
+  if(em===DEMO.email && pw===DEMO.password){
+    // Always update account record with latest branch config
+    if(!accounts[em]) accounts[em]={email:em,password:pw,shop:DEMO.shop,branches:DEMO.branches};
+    else accounts[em].branches=DEMO.branches;
+    ls.saveAccounts(accounts);
+    // Re-seed demo data if missing OR if old data lacks supplier/cost fields (v2 → v3 upgrade)
+    const existingShi=localStorage.getItem('nk_prods_'+em+'_Shivamogga');
+    const needsReseed=!existingShi||(()=>{try{const d=JSON.parse(existingShi);return d.length&&!d[0].hasOwnProperty('supplierName');}catch{return true;}})();
+    if(needsReseed){
+      localStorage.setItem('nk_prods_'+em+'_Shivamogga',JSON.stringify(DEMO_PRODUCTS_SHIVAMOGGA));
+      localStorage.setItem('nk_prods_'+em+'_Bhadravati',JSON.stringify(DEMO_PRODUCTS_BHADRAVATI));
+    }
+    // Always ensure Bhadravati branch exists
+    if(!localStorage.getItem('nk_prods_'+em+'_Bhadravati'))
+      localStorage.setItem('nk_prods_'+em+'_Bhadravati',JSON.stringify(DEMO_PRODUCTS_BHADRAVATI));
+    user=accounts[em]; showApp(); return;
+  }
+  if(!accounts[em]){err.textContent='No account found with this email.';return;}
+  if(accounts[em].password!==pw){err.textContent='Incorrect password.';return;}
+  user=accounts[em]; showApp();
+}
+
+function doSignUp(){
+  const shop=document.getElementById('su-shop').value.trim();
+  const loc=document.getElementById('su-loc').value.trim();
+  const em=document.getElementById('su-em').value.trim().toLowerCase();
+  const pw=document.getElementById('su-pw').value;
+  const err=document.getElementById('su-err');
+  err.textContent='';
+  if(!shop||!em||!pw){err.textContent='Please fill in all required fields.';return;}
+  if(pw.length<6){err.textContent='Password must be at least 6 characters.';return;}
+  if(!/\S+@\S+\.\S+/.test(em)){err.textContent='Enter a valid email.';return;}
+  const accounts=ls.getAccounts();
+  if(accounts[em]){err.textContent='Account already exists with this email.';return;}
+  const branches=loc?[loc]:[];
+  accounts[em]={email:em,password:pw,shop,branches};
+  ls.saveAccounts(accounts);
+  user=accounts[em]; showApp();
+}
+
+function doLogout(){
+  user=null; filter='all'; search=''; bulkMode=false; selectedIds.clear(); activeBranch='';
+  document.getElementById('app-screen').classList.remove('visible');
+  document.getElementById('auth-screen').classList.remove('hidden');
+  document.getElementById('si-em').value='';
+  document.getElementById('si-pw').value='';
+  switchTab('si');
+}
+
+function showApp(){
+  document.getElementById('auth-screen').classList.add('hidden');
+  document.getElementById('app-screen').classList.add('visible');
+  document.getElementById('hdr-name').textContent=user.shop;
+
+  // Build branch buttons
+  const branches=user.branches||[];
+  const bb=document.getElementById('branch-btns');
+  if(branches.length>1){
+    activeBranch=branches[0];
+    bb.innerHTML=branches.map(b=>`<button class="branch-btn${b===activeBranch?' active':''}" onclick="switchBranch('${esc(b)}')">${esc(b)}</button>`).join('');
+    document.getElementById('hdr-loc').style.display='none';
+  } else {
+    activeBranch=branches[0]||'';
+    bb.innerHTML='';
+    if(activeBranch){
+      document.getElementById('hdr-loc').textContent=activeBranch;
+      document.getElementById('hdr-loc').style.display='';
+    }
+  }
+  document.getElementById('ss-branch').textContent=activeBranch||'all categories';
+
+  filter='all'; search='';
+  document.getElementById('search-input').value='';
+  renderTable();
+}
+
+function switchBranch(b){
+  activeBranch=b;
+  selectedIds.clear();
+  if(bulkMode) exitBulkMode();
+  document.querySelectorAll('.branch-btn').forEach(btn=>{
+    btn.classList.toggle('active',btn.textContent===b);
+  });
+  document.getElementById('ss-branch').textContent=b;
+  filter='all'; search='';
+  document.getElementById('search-input').value='';
+  setFilter('all');
+}
+
+// ── STATUS HELPERS ─────────────────────────────────────────
+function getStatus(p){
+  if(p.stock===0) return {label:'Out of stock',cls:'b-red'};
+  if(p.stock<=p.reorderAt) return {label:'Restock now',cls:'b-red'};
+  if(p.stock<=p.reorderAt*2) return {label:'Running low',cls:'b-amber'};
+  return {label:'In stock',cls:'b-green'};
+}
+function barColor(p){
+  if(p.stock===0||p.stock<=p.reorderAt) return '#ff6b6b';
+  if(p.stock<=p.reorderAt*2) return '#ff9f43';
+  return '#26de81';
+}
+function isHot(p,all){
+  const max=Math.max(...all.map(x=>x.sold));
+  return max>0&&p.sold>=max*0.5;
+}
+function margin(p){
+  if(!p.cost||!p.price||p.cost===0) return null;
+  return Math.round((p.price-p.cost)/p.price*100);
+}
+function fmtDate(d){
+  if(!d) return '';
+  try{
+    const dt=new Date(d);
+    return dt.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+  }catch{return d;}
+}
+function daysAgo(d){
+  if(!d) return null;
+  const diff=Math.round((Date.now()-new Date(d).getTime())/(1000*86400));
+  if(diff===0) return 'today';
+  if(diff===1) return 'yesterday';
+  if(diff<30) return diff+'d ago';
+  if(diff<365) return Math.round(diff/30)+'mo ago';
+  return Math.round(diff/365)+'yr ago';
+}
+
+// ── FILTER & SEARCH ────────────────────────────────────────
+function setFilter(f){
+  filter=f;
+  ['all','restock','low','high','out'].forEach(k=>{
+    document.getElementById('fp-'+k)&&document.getElementById('fp-'+k).classList.toggle('active',k===f);
+    document.getElementById('sc-'+k)&&document.getElementById('sc-'+k).classList.toggle('active',k===f);
+  });
+  renderTable();
+}
+function doSearch(v){ search=v; renderTable(); }
+
+// ── CATEGORY VALUE BREAKDOWN ───────────────────────────────
+function toggleCatValue(){
+  showCatValue=!showCatValue;
+  const grid=document.getElementById('cat-value-grid');
+  grid.classList.toggle('show',showCatValue);
+  document.getElementById('sc-val').classList.toggle('active',showCatValue);
+  if(showCatValue) renderCatValueGrid();
+}
+
+function renderCatValueGrid(){
+  const all=getProducts();
+  const cats={};
+  all.forEach(p=>{
+    if(!cats[p.category]) cats[p.category]={val:0,items:0};
+    cats[p.category].val+=p.stock*(p.cost||p.price||0);
+    cats[p.category].items+=p.stock;
+  });
+  const grid=document.getElementById('cat-value-grid');
+  const entries=Object.entries(cats).sort((a,b)=>b[1].val-a[1].val);
+  if(!entries.length){grid.innerHTML='<div style="color:#555;font-size:13px;padding:12px">No products yet.</div>';return;}
+  grid.innerHTML=entries.map(([cat,d])=>`
+    <div class="cvcard">
+      <div class="cvcard-name">${esc(cat)}</div>
+      <div class="cvcard-val">&#8377;${d.val.toLocaleString('en-IN')}</div>
+      <div class="cvcard-sub">${d.items} units across category</div>
+    </div>`).join('');
+}
+
+// ── RENDER TABLE ───────────────────────────────────────────
+function renderTable(){
+  const all=getProducts();
+  const restockN=all.filter(p=>p.stock>0&&p.stock<=p.reorderAt).length;
+  const lowN=all.filter(p=>p.stock>p.reorderAt&&p.stock<=p.reorderAt*2).length;
+  const highN=all.filter(p=>isHot(p,all)).length;
+  const outN=all.filter(p=>p.stock===0).length;
+  const totalVal=all.reduce((s,p)=>s+p.stock*(p.cost||p.price||0),0);
+
+  document.getElementById('sv-all').textContent=all.length;
+  document.getElementById('sv-restock').textContent=restockN;
+  document.getElementById('sv-low').textContent=lowN;
+  document.getElementById('sv-high').textContent=highN;
+  document.getElementById('sv-val').textContent='₹'+totalVal.toLocaleString('en-IN');
+
+  document.getElementById('fp-all').textContent='All ('+all.length+')';
+  document.getElementById('fp-restock').textContent='Restock now ('+restockN+')';
+  document.getElementById('fp-low').textContent='Running low ('+lowN+')';
+  document.getElementById('fp-high').textContent='High selling ('+highN+')';
+  document.getElementById('fp-out').textContent='Out of stock ('+outN+')';
+
+  if(showCatValue) renderCatValueGrid();
+
+  let list=all;
+  if(search.trim()){
+    const q=search.trim().toLowerCase();
+    list=list.filter(p=>p.name.toLowerCase().includes(q)||p.category.toLowerCase().includes(q)||(p.supplierName||'').toLowerCase().includes(q));
+  }
+  if(filter==='restock') list=list.filter(p=>p.stock>0&&p.stock<=p.reorderAt);
+  if(filter==='low') list=list.filter(p=>p.stock>p.reorderAt&&p.stock<=p.reorderAt*2);
+  if(filter==='high') list=list.filter(p=>isHot(p,all));
+  if(filter==='out') list=list.filter(p=>p.stock===0);
+
+  const tbody=document.getElementById('tbody');
+  const cbVisible=bulkMode?'':'none';
+  document.getElementById('th-cb').style.display=bulkMode?'':'none';
+
+  if(!list.length){
+    tbody.innerHTML=`<tr><td colspan="${bulkMode?9:8}"><div class="empty"><div class="empty-icon">&#9680;</div>No products match this filter.</div></td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML=list.map(p=>{
+    const maxS=Math.max(p.reorderAt*4,p.stock,1);
+    const pct=Math.min(100,Math.round(p.stock/maxS*100));
+    const st=getStatus(p);
+    const hot=isHot(p,all)?'<span class="badge b-purple">&#9650; Hot</span>':'';
+    const m=margin(p);
+    let marginHtml='<span style="color:#555;font-size:11px">—</span>';
+    if(m!==null){
+      const cls=m<0?'neg':m<20?'low':'';
+      marginHtml=`<span class="margin-chip ${cls}">${m}%</span>`;
+    }
+    const supHtml=p.supplierName?`<div class="prod-supplier">
+      ${esc(p.supplierName)}${p.supplierPhone?` · <a href="tel:${esc(p.supplierPhone)}">${esc(p.supplierPhone)}</a>`:''}
+    </div>`:'';
+    const notesHtml=p.notes?`<div class="prod-notes" title="${esc(p.notes)}">&#9432; ${esc(p.notes)}</div>`:'';
+    const restockedHtml=p.lastRestocked?`<div class="restocked-tag">restocked ${daysAgo(p.lastRestocked)}</div>`:'';
+    const cbHtml=bulkMode?`<td style="display:${cbVisible}"><input type="checkbox" ${selectedIds.has(p.id)?'checked':''} onchange="toggleSelect(${p.id},this.checked)"></td>`:'';
+    const costSell=p.cost?`<span style="color:#555;font-size:11px">&#8377;${p.cost.toLocaleString('en-IN')}</span><br><span style="font-family:'Courier New',monospace;color:#aaa">&#8377;${p.price.toLocaleString('en-IN')}</span>`:`<span style="font-family:'Courier New',monospace;color:#aaa">&#8377;${p.price.toLocaleString('en-IN')}</span>`;
+    return `<tr class="${selectedIds.has(p.id)?'selected':''}">
+      ${cbHtml}
+      <td>
+        <div class="prod-name">${esc(p.name)}${hot}</div>
+        ${supHtml}${notesHtml}${restockedHtml}
+      </td>
+      <td><span style="color:#888;font-size:12px">${esc(p.category)}</span></td>
+      <td>${costSell}</td>
+      <td>${marginHtml}</td>
+      <td>
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:${pct}%;background:${barColor(p)}"></div></div>
+          <span class="bar-num">${p.stock} ${esc(p.unit)}</span>
+        </div>
+      </td>
+      <td style="font-family:'Courier New',monospace;color:#555">${p.reorderAt}</td>
+      <td><span class="badge ${st.cls}">${st.label}</span></td>
+      <td style="text-align:right">
+        <button class="act" onclick="openEditModal(${p.id})" title="Edit">&#9998;</button>
+        <button class="act del" onclick="delProduct(${p.id})" title="Delete">&#10005;</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+// ── BULK MODE ──────────────────────────────────────────────
+function toggleBulkMode(){
+  bulkMode=!bulkMode;
+  selectedIds.clear();
+  document.getElementById('btn-bulk').classList.toggle('active',bulkMode);
+  document.getElementById('bulk-bar').classList.toggle('show',bulkMode);
+  document.getElementById('th-cb').style.display=bulkMode?'':'none';
+  renderTable();
+}
+function exitBulkMode(){
+  bulkMode=false;
+  selectedIds.clear();
+  document.getElementById('btn-bulk').classList.remove('active');
+  document.getElementById('bulk-bar').classList.remove('show');
+  document.getElementById('th-cb').style.display='none';
+  document.getElementById('sel-all').checked=false;
+  renderTable();
+}
+function toggleSelect(id,checked){
+  if(checked) selectedIds.add(id); else selectedIds.delete(id);
+  document.getElementById('bulk-info').textContent=selectedIds.size+' selected';
+  renderTable();
+}
+function toggleSelectAll(checked){
+  const all=getProducts();
+  if(checked) all.forEach(p=>selectedIds.add(p.id)); else selectedIds.clear();
+  document.getElementById('bulk-info').textContent=checked?all.length+' selected':'0 selected';
+  renderTable();
+}
+function applyBulk(){
+  if(!selectedIds.size){alert('Select at least one product first.');return;}
+  const val=parseInt(document.getElementById('bulk-val').value);
+  const mode=document.getElementById('bulk-mode').value;
+  if(isNaN(val)||val<0){alert('Enter a valid quantity.');return;}
+  const prods=getProducts();
+  const today=new Date().toISOString().slice(0,10);
+  prods.forEach(p=>{
+    if(!selectedIds.has(p.id)) return;
+    if(mode==='set') p.stock=val;
+    else if(mode==='add') p.stock+=val;
+    else if(mode==='sub') p.stock=Math.max(0,p.stock-val);
+    if(mode==='set'||mode==='add') p.lastRestocked=today;
+  });
+  saveProducts(prods);
+  exitBulkMode();
+  renderTable();
+}
+
+// ── PRODUCT MODAL ──────────────────────────────────────────
+function populateCatSelect(current){
+  const sel=document.getElementById('f-cat');
+  sel.innerHTML=allCats().map(c=>`<option value="${esc(c)}"${c===current?' selected':''}>${esc(c)}</option>`).join('');
+}
+
+function openAddModal(){
+  editId=null;
+  document.getElementById('modal-title').textContent='Add product';
+  ['f-name','f-unit','f-cost','f-price','f-stock','f-reorder','f-sup-name','f-sup-phone','f-notes'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('f-sold').value='0';
+  document.getElementById('f-restocked').value='';
+  document.getElementById('margin-preview').style.display='none';
+  populateCatSelect('');
+  document.getElementById('prod-modal').classList.add('show');
+  document.getElementById('f-name').focus();
+}
+
+function openEditModal(id){
+  const p=getProducts().find(x=>x.id===id); if(!p) return;
+  editId=id;
+  document.getElementById('modal-title').textContent='Edit product';
+  document.getElementById('f-name').value=p.name;
+  document.getElementById('f-unit').value=p.unit;
+  document.getElementById('f-cost').value=p.cost||'';
+  document.getElementById('f-price').value=p.price;
+  document.getElementById('f-stock').value=p.stock;
+  document.getElementById('f-sold').value=p.sold||0;
+  document.getElementById('f-reorder').value=p.reorderAt;
+  document.getElementById('f-sup-name').value=p.supplierName||'';
+  document.getElementById('f-sup-phone').value=p.supplierPhone||'';
+  document.getElementById('f-notes').value=p.notes||'';
+  document.getElementById('f-restocked').value=p.lastRestocked||'';
+  populateCatSelect(p.category);
+  updateMarginPreview();
+  document.getElementById('prod-modal').classList.add('show');
+  document.getElementById('f-name').focus();
+}
+
+function closeProdModal(){ document.getElementById('prod-modal').classList.remove('show'); editId=null; }
+
+function updateMarginPreview(){
+  const cost=parseInt(document.getElementById('f-cost').value)||0;
+  const price=parseInt(document.getElementById('f-price').value)||0;
+  const prev=document.getElementById('margin-preview');
+  if(!cost||!price){prev.style.display='none';return;}
+  const profit=price-cost;
+  const pct=Math.round(profit/price*100);
+  const cls=pct<0?'neg':pct<20?'warn':'good';
+  prev.style.display='';
+  prev.innerHTML=`Profit: <span class="${cls}">&#8377;${profit.toLocaleString('en-IN')} &nbsp;(${pct}% margin)</span>`;
+}
+
+function saveProduct(){
+  const name=document.getElementById('f-name').value.trim();
+  const category=document.getElementById('f-cat').value;
+  const unit=document.getElementById('f-unit').value.trim()||'pc';
+  const cost=parseInt(document.getElementById('f-cost').value)||0;
+  const price=parseInt(document.getElementById('f-price').value)||0;
+  const stock=parseInt(document.getElementById('f-stock').value)||0;
+  const sold=parseInt(document.getElementById('f-sold').value)||0;
+  const reorderAt=parseInt(document.getElementById('f-reorder').value)||5;
+  const supplierName=document.getElementById('f-sup-name').value.trim();
+  const supplierPhone=document.getElementById('f-sup-phone').value.trim();
+  const notes=document.getElementById('f-notes').value.trim();
+  const lastRestocked=document.getElementById('f-restocked').value||'';
+  if(!name){alert('Please enter a product name.');return;}
+  const prods=getProducts();
+  if(editId){
+    const i=prods.findIndex(p=>p.id===editId);
+    if(i>-1) prods[i]={...prods[i],name,category,unit,cost,price,stock,sold,reorderAt,supplierName,supplierPhone,notes,lastRestocked};
+  } else {
+    prods.push({id:nextId(),name,category,unit,cost,price,stock,sold,reorderAt,supplierName,supplierPhone,notes,lastRestocked});
+  }
+  saveProducts(prods);
+  closeProdModal();
+  renderTable();
+}
+
+function delProduct(id){
+  if(!confirm('Delete this product? This cannot be undone.')) return;
+  saveProducts(getProducts().filter(p=>p.id!==id));
+  renderTable();
+}
+
+// ── CATEGORY MODAL ─────────────────────────────────────────
+function renderCatModal(){
+  document.getElementById('default-cats').innerHTML=
+    '<div class="cat-chips">'+DEFAULT_CATS.map(c=>`<span class="chip chip-default">${esc(c)}</span>`).join('')+'</div>';
+  const custom=ls.getCustomCats();
+  document.getElementById('custom-cats').innerHTML=
+    custom.length
+      ? '<div class="cat-chips">'+custom.map((c,i)=>`<span class="chip chip-custom">${esc(c)}<button class="chip-del" onclick="removeCat(${i})" title="Delete">&#10005;</button></span>`).join('')+'</div>'
+      : '<p style="font-size:12px;color:#555;margin-bottom:10px">No custom categories yet.</p>';
+}
+
+function openCatModal(){
+  document.getElementById('new-cat').value='';
+  document.getElementById('cat-err').textContent='';
+  renderCatModal();
+  document.getElementById('cat-modal').classList.add('show');
+}
+
+function closeCatModal(){
+  document.getElementById('cat-modal').classList.remove('show');
+  const cur=document.getElementById('f-cat').value;
+  populateCatSelect(cur);
+}
+
+function addCat(){
+  const input=document.getElementById('new-cat');
+  const name=input.value.trim();
+  const err=document.getElementById('cat-err');
+  err.textContent='';
+  if(!name) return;
+  if(allCats().map(c=>c.toLowerCase()).includes(name.toLowerCase())){err.textContent='Category already exists.';return;}
+  const custom=ls.getCustomCats();
+  custom.push(name);
+  ls.saveCustomCats(custom);
+  input.value='';
+  renderCatModal();
+}
+
+function removeCat(idx){
+  const custom=ls.getCustomCats();
+  if(!confirm('Remove "'+custom[idx]+'"?')) return;
+  custom.splice(idx,1);
+  ls.saveCustomCats(custom);
+  renderCatModal();
+}
+
+// ── RESTOCK REPORT ─────────────────────────────────────────
+function openRestockReport(){
+  const all=getProducts();
+  const items=all.filter(p=>p.stock<=p.reorderAt);
+  document.getElementById('rm-branch').textContent=activeBranch||(user&&user.shop)||'All';
+  const list=document.getElementById('restock-list');
+  if(!items.length){
+    list.innerHTML='<div class="empty"><div class="empty-icon">&#10003;</div>All products are well stocked!</div>';
+  } else {
+    list.innerHTML=items.map(p=>`
+      <div class="restock-item">
+        <div>
+          <div class="ri-name">${esc(p.name)}</div>
+          <div class="ri-cat">${esc(p.category)}</div>
+          ${p.supplierName?`<div class="ri-supplier">&#128222; ${esc(p.supplierName)}${p.supplierPhone?` · ${esc(p.supplierPhone)}`:''}</div>`:''}
+        </div>
+        <div style="text-align:right">
+          <div class="ri-stock">${p.stock} / ${p.reorderAt} ${esc(p.unit)}</div>
+          <div style="font-size:11px;color:#555">stock / reorder</div>
+        </div>
+      </div>`).join('');
+  }
+  document.getElementById('btn-copy-restock').textContent='⊞ Copy for WhatsApp';
+  document.getElementById('btn-copy-restock').classList.remove('copied');
+  document.getElementById('restock-modal').classList.add('show');
+}
+
+function closeRestockModal(){ document.getElementById('restock-modal').classList.remove('show'); }
+
+function copyRestockList(){
+  const all=getProducts();
+  const items=all.filter(p=>p.stock<=p.reorderAt);
+  if(!items.length) return;
+  const branch=activeBranch||(user&&user.shop)||'';
+  const lines=['*Restock List — '+branch+' — '+new Date().toLocaleDateString('en-IN')+'*',''];
+  items.forEach(p=>{
+    lines.push('• '+p.name+' ('+p.category+')');
+    lines.push('  Stock: '+p.stock+' '+p.unit+' | Reorder at: '+p.reorderAt);
+    if(p.supplierName) lines.push('  Supplier: '+p.supplierName+(p.supplierPhone?' · '+p.supplierPhone:''));
+    lines.push('');
+  });
+  navigator.clipboard.writeText(lines.join('\n')).then(()=>{
+    const btn=document.getElementById('btn-copy-restock');
+    btn.textContent='✓ Copied!';
+    btn.classList.add('copied');
+    setTimeout(()=>{btn.textContent='⊞ Copy for WhatsApp';btn.classList.remove('copied');},2500);
+  }).catch(()=>alert('Could not copy. Try selecting manually.'));
+}
+
+// ── EXPORT TO CSV / EXCEL ──────────────────────────────────
+function exportExcel(){
+  const all=getProducts();
+  if(!all.length){alert('No products to export.');return;}
+  const branch=activeBranch||(user&&user.shop)||'inventory';
+  const headers=['Product','Category','Unit','Cost Price','Selling Price','Margin %','Stock','Reorder At','Status','Units Sold','Supplier','Phone','Last Restocked','Notes'];
+  const rows=all.map(p=>{
+    const m=margin(p);
+    const st=getStatus(p);
+    return [
+      p.name, p.category, p.unit,
+      p.cost||'', p.price,
+      m!==null?m+'%':'',
+      p.stock, p.reorderAt,
+      st.label,
+      p.sold||0,
+      p.supplierName||'', p.supplierPhone||'',
+      p.lastRestocked||'', p.notes||''
+    ];
+  });
+  const csvRows=[headers,...rows].map(r=>r.map(v=>{
+    const s=String(v).replace(/"/g,'""');
+    return /[,"\n]/.test(s)?'"'+s+'"':s;
+  }).join(','));
+  const csv='\uFEFF'+csvRows.join('\r\n'); // BOM for Excel
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;
+  a.download='nakwa-inventory-'+branch.toLowerCase().replace(/\s+/g,'-')+'-'+new Date().toISOString().slice(0,10)+'.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ── UTILS ──────────────────────────────────────────────────
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+document.getElementById('prod-modal').addEventListener('click',function(e){if(e.target===this)closeProdModal();});
+document.getElementById('cat-modal').addEventListener('click',function(e){if(e.target===this)closeCatModal();});
+document.getElementById('restock-modal').addEventListener('click',function(e){if(e.target===this)closeRestockModal();});
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'){
+    if(document.getElementById('prod-modal').classList.contains('show')) closeProdModal();
+    if(document.getElementById('cat-modal').classList.contains('show')) closeCatModal();
+    if(document.getElementById('restock-modal').classList.contains('show')) closeRestockModal();
+  }
+  if(e.key!=='Enter') return;
+  const authVisible=!document.getElementById('auth-screen').classList.contains('hidden');
+  if(authVisible){
+    if(document.getElementById('form-su').style.display==='none') doSignIn();
+    else doSignUp();
+  }
+});
+</script>
+</body>
+</html>
